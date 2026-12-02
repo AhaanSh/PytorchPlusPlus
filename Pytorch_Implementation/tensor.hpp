@@ -181,7 +181,7 @@ public:
         return Tensor(storage, std::move(newShape), std::move(newStrides), offset); 
     }
 
-    //isContigious -- checks if a tensor matches default row-major strides for its shape 
+    //isContiguous -- checks if a tensor matches default row-major strides for its shape 
     bool isContiguous() const {
         int64_t expected = 1; 
         for (int64_t i = dim() - 1; i >= 0; i--) {
@@ -194,7 +194,7 @@ public:
         return true; 
     }
 
-    //contigious -- returns a contigious version of the tensor 
+    //contiguous -- returns a contiguous version of the tensor 
     Tensor contiguous() const {
         if (isContiguous() || numel() == 0) return *this; 
 
