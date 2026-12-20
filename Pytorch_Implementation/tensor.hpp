@@ -241,6 +241,29 @@ public:
 
         return Tensor(storage, std::move(newShape), std::move(newStrides), offset); 
     }
+
+    //print function -- operator overload to support normal cout 
+    void operator<<(std::ostream& os, const Tensor& t) {
+        std::vector<int64_t> idx(dim(), 0); 
+        bool valid = true; 
+        while (valid) {
+            //before each element print an opening brace for each idx that is 0
+            for (int64_t i = 0; i < static_cast<int64_t>(idx.size()); i++) {
+                if (idx[i] == 0) cout << "{"; 
+            }
+
+            //print element 
+            valid = walkIdx(idx, t.shape()); 
+            int64_t currElem = flatIdx(idx); 
+            cout << currElem + ", "; 
+
+            //check for closing braces
+            for (int64_t i = static_cast<int64_t>(idx.size()); i >= 0; i--) {
+                if (idx[i] == t.shape[i] - 1) cout << "}"; 
+            }
+            cout << ", "; 
+        }
+    }
 }; 
 
 
