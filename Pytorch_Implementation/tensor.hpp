@@ -47,16 +47,6 @@ private:
         return res; 
     }
 
-    //walks to the next index and returns true if it is valid, also modifies index by reference 
-    static bool walkIdx(std::vector<int64_t>& index, const std::vector<int64_t>& shapeIn) {
-        for (int64_t i = static_cast<int64_t>(shapeIn.size()) - 1; i >= 0; i--) {
-            if (++index[i] < shapeIn[i]) return true; 
-            index[i] = 0; 
-        }
-
-        return false; 
-    }
-
 public: 
 
     explicit Tensor(std::shared_ptr<Storage> s, std::vector<int64_t> shape_in, std::vector<int64_t> strides_in, int64_t offset_in) : storage(std::move(s)), shape(std::move(shape_in)), strides(std::move(strides_in)), offset(offset_in) {
@@ -214,6 +204,16 @@ public:
         //return new tensor 
         return Tensor(std::move(newStorage), shape, defaultStrides(shape), 0); 
     }
+    
+    //walks to the next index and returns true if it is valid, also modifies index by reference 
+    static bool walkIdx(std::vector<int64_t>& index, const std::vector<int64_t>& shapeIn) {
+        for (int64_t i = static_cast<int64_t>(shapeIn.size()) - 1; i >= 0; i--) {
+            if (++index[i] < shapeIn[i]) return true; 
+            index[i] = 0; 
+        }
+
+        return false; 
+    }
 
     //reshape -- called on a tensor and returns a contiguous version of the tensor with new strides and shape
     Tensor reshape(std::vector<int64_t> newShape) const {
@@ -243,26 +243,34 @@ public:
     }
 
     //print function -- operator overload to support normal cout 
-    void operator<<(std::ostream& os, const Tensor& t) {
-        std::vector<int64_t> idx(dim(), 0); 
+    inline std::ostream& operator<<(std::ostream& os, const Tensor& t) {
+        if (t.numel() == 0) {
+            os << "{}"; 
+            return os; 
+        } 
+
+        std::vector<int64_t> idx(t.dim(), 0); 
         bool valid = true; 
         while (valid) {
             //before each element print an opening brace for each idx that is 0
-            for (int64_t i = 0; i < static_cast<int64_t>(idx.size()); i++) {
-                if (idx[i] == 0) cout << "{"; 
+            for (int64_t i = static_cast<int64_t>(idx.size()) - 1; i >= 0; i--) {
+                if (idx[i] == 0) os << "{"; 
+                else break; 
             }
 
-            //print element 
-            valid = walkIdx(idx, t.shape()); 
-            int64_t currElem = flatIdx(idx); 
-            cout << currElem + ", "; 
+            //print element  
+            os << t(idx); 
 
             //check for closing braces
-            for (int64_t i = static_cast<int64_t>(idx.size()); i >= 0; i--) {
-                if (idx[i] == t.shape[i] - 1) cout << "}"; 
+            for (int64_t i = static_cast<int64_t>(idx.size()) - 1; i >= 0; i--) {
+                if (idx[i] == t.getShape()[i] - 1) os << "}"; 
+                else break; 
             }
-            cout << ", "; 
+            valid = Tensor::walkIdx(idx, t.getShape()); 
+            if (valid) os << ", "; 
         }
+
+        return os; 
     }
 }; 
 
