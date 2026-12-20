@@ -214,6 +214,33 @@ public:
         //return new tensor 
         return Tensor(std::move(newStorage), shape, defaultStrides(shape), 0); 
     }
+
+    //reshape -- called on a tensor and returns a contiguous version of the tensor with new strides and shape
+    Tensor reshape(std::vector<int64_t> newShape) const {
+        //validate that newShape has the same number of elements 
+        if (numel() != numel(newShape)) throw std::invalid_argument("NewShape size does not match Tensor Shape.");
+
+        //get a contiguous version of the tensor 
+        Tensor contig = contiguous(); 
+
+        std::vector<int64_t> newStrides = defaultStrides(newShape); 
+        return Tensor(std::move(contig.storage), std::move(newShape), std::move(newStrides), contig.offset); 
+    }
+
+    //expand -- called on a tensor and returns an expanded tensor with the same data
+    Tensor expand(std::vector<int64_t> newShape) const {
+        if (dim() != static_cast<int64_t>(newShape.size())) throw std::invalid_argument("NewShape dimension does not match Tensor dimension."); 
+
+        //check each dimension, if the new size = old size keep it, otherwise check if the old size = 1 and then replace it with the new value 
+        std::vector<int64_t> newStrides = strides; 
+        for (int64_t i = 0; i < dim(); i++) {
+            if (shape[i] == newShape[i]) continue;
+            else if (shape[i] == 1 && newShape[i] > 1) newStrides[i] = 0; 
+            else throw std::invalid_argument("The sizes are incompatible at dimension " + std::to_string(i)); 
+        }
+
+        return Tensor(storage, std::move(newShape), std::move(newStrides), offset); 
+    }
 }; 
 
 
